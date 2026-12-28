@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/* Tăng cỡ chữ cơ sở dễ đọc trên PC / máy tính bảng / TV xưởng (đồng bộ LeGroup x Xometry) */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
+      Arial, sans-serif;
+    background: radial-gradient(circle at 15% 15%, #195369 0%, #0d3344 45%, #071e2a 100%);
+    min-height: 100dvh;
+    overflow-x: clip;
+    color: #0f172a;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* Tự động phóng nhẹ chữ và bố cục cho màn hình 21:9 siêu rộng / TV 4K */
+@media (min-width: 2400px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 3200px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+.chart-scrollbar {
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: #94a3b8 #e2e8f0;
+}
+
+.chart-scrollbar::-webkit-scrollbar {
+  height: 9px;
+}
+
+.chart-scrollbar::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+
+.chart-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+  border: 2px solid #e2e8f0;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes donutCoverRight {
+  0% {
+    transform: rotate(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.42, 0, 1, 1);
+  }
+  50% {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    transform: rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes donutCoverLeft {
+  0%,
+  50% {
+    transform: rotate(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.58, 1);
+  }
+  99.9% {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.donut-cover-right,
+.donut-cover-left {
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.donut-cover-right {
+  animation: donutCoverRight 900ms linear 100ms both;
+}
+
+.donut-cover-left {
+  animation: donutCoverLeft 900ms linear 100ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donut-cover-right,
+  .donut-cover-left {
+    animation: none;
+    opacity: 0;
+  }
+}
