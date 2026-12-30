@@ -12,7 +12,7 @@ const MES_STALE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // Luôn ưu tiên trả b
 const MES_SWR_FAIL_COOLDOWN_MS = 60 * 1000; // Nghỉ 60s trước khi thử lại nền nếu vừa lỗi MES
 const MES_FULL_SYNC_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000; // Chỉ quét lại đủ 1 năm mỗi 7 ngày; các lần khác chỉ tải 14 ngày gần nhất (~2-4s)
 // Bumped when the MES collector begins enforcing the configured task filter.
-const MES_DISK_CACHE_VERSION = 17;
+const MES_DISK_CACHE_VERSION = 19;
 const MES_MANUAL_REFRESH_COOLDOWN_MS = 15 * 1000; // Chống bấm Đồng bộ MES liên tục trong 15s
 const MES_SESSION_TTL_MS = 25 * 60 * 1000; // Tái sử dụng 1 phiên JSESSIONID tối đa 25 phút
 const MES_LOGIN_COOLDOWN_MS = 60 * 1000; // Tối thiểu 60 giây giữa 2 lần đăng nhập bình thường
@@ -241,6 +241,11 @@ function isFinalProductTask(task) {
   return normalizeMesMaterialType(task?.globalTypeOfMaterial) === 'finalproduct';
 }
 
+function isToolMaterialTask(task) {
+  const norm = normalizeMesMaterialType(task?.globalTypeOfMaterial);
+  return norm === 'tool' || norm === 'tools';
+}
+
 function compareMesOperationLevels(left, right) {
   const readParts = (value) => {
     const matches = String(value ?? '').match(/\d+/g);
@@ -282,31 +287,13 @@ function isPreferredOutputTask(candidate, current) {
   return false;
 }
 
-function getDistinctMesOutputTasks(tasks, { byDivision = false } = {}) {
-  const byOrder = new Map();
-  const withoutOrder = [];
-
-  for (const task of tasks || []) {
-    if (!task) continue;
-    if (!byDivision && !isFinalProductTask(task)) continue;
-    // Keep excluded terminal rows in factory selection so a previous operation
-    // cannot be counted when the actual final operation was rejected/cancelled.
-    if (byDivision && isExcludedMesTaskState(task.state)) continue;
-    const orderKey = getMesOutputOrderKey(task);
-    if (!orderKey) {
-      withoutOrder.push(task);
-      continue;
-    }
-    const divisionKey = byDivision ? String(task.division || '').trim().toLowerCase() : '';
-    const key = `${divisionKey}|${orderKey}`;
-    const current = byOrder.get(key);
-    if (!current || isPreferredOutputTask(task, current)) byOrder.set(key, task);
-  }
-
-  const selected = [...byOrder.values(), ...withoutOrder];
-  return byDivision
-    ? selected
-    : selected.filter((task) => !isExcludedMesTaskState(task.state) && isFinishedMesTaskState(task.state));
+function getDistinctMesOutputTasks(tasks) {
+  return (tasks || []).filter(
+    (task) =>
+      task &&
+      !isExcludedMesTaskState(task.state) &&
+      !isToolMaterialTask(task)
+  );
 }
 
 function sumDistinctMesOutputQuantity(tasks) {
@@ -407,18 +394,14 @@ function normalizeServerProductKeys(rawCode) {
 
 /**
  * Tổng hợp ~77k tác vụ MES phía server thành bảng gom gọn theo (ngày × bộ phận × chuyền × máy).
- * Used quantity toàn nhà máy chỉ lấy Final product ở công đoạn Level cuối đã Finished;
- * số theo bộ phận cũng chỉ cộng tác vụ Finished để khớp sản lượng đã hoàn thành trên MES.
+ * Used quantity toàn nhà máy và theo từng bộ phận cộng tất cả các bước công đoạn đã Finished
+ * (cả Final product và Intermediate, loại bỏ Tools và các lệnh bị hủy/từ chối),
  * cùng từ điển tra cứu Lệnh SX / Mã SP -> Bộ phận, giảm dung lượng truyền xuống trình duyệt ~20 lần
  * và giúp trình duyệt lưu thẳng vào IndexedDB (hiển thị 0ms mỗi lần đăng nhập / F5).
  */
 export function buildCompactMesBundle(tasks) {
   const bucketMap = new Map();
   const stageWasteTasks = [];
-  const factoryOutputByOrder = new Map();
-  const divisionOutputByOrder = new Map();
-  const factoryOutputWithoutOrder = [];
-  const divisionOutputWithoutOrder = [];
   const orderVotes = new Map();
   const productVotes = new Map();
   const productKeysCache = new Map();
@@ -488,29 +471,14 @@ export function buildCompactMesBundle(tasks) {
     }
     cur.plannedQuantity += planned;
     cur.remainingQuantity += remaining;
-    if (isFinishedMesTaskState(t.state)) {
-      cur.wastes += wastes;
-      cur.taskCount += 1;
-    }
-
-    const outputEntry = { task: t, bucketKey: bKey };
-    const orderKey = getMesOutputOrderKey(t);
-    if (!orderKey) {
-      if (isFinalProductTask(t) && isFinishedMesTaskState(t.state)) factoryOutputWithoutOrder.push(outputEntry);
-      if (division && isFinishedMesTaskState(t.state)) divisionOutputWithoutOrder.push(outputEntry);
-    } else {
-      if (isFinalProductTask(t)) {
-        const currentFactoryOutput = factoryOutputByOrder.get(orderKey);
-        if (!currentFactoryOutput || isPreferredOutputTask(t, currentFactoryOutput.task)) {
-          factoryOutputByOrder.set(orderKey, outputEntry);
-        }
-      }
-      if (division && isFinishedMesTaskState(t.state)) {
-        const divisionOrderKey = `${division.toLowerCase()}|${orderKey}`;
-        const currentDivisionOutput = divisionOutputByOrder.get(divisionOrderKey);
-        if (!currentDivisionOutput || isPreferredOutputTask(t, currentDivisionOutput.task)) {
-          divisionOutputByOrder.set(divisionOrderKey, outputEntry);
-        }
+    cur.wastes += wastes;
+    cur.taskCount += 1;
+    if (!isToolMaterialTask(t)) {
+      const safeUsed = Math.max(0, used);
+      cur.factoryUsedQuantity += safeUsed;
+      cur.factoryTaskCount += 1;
+      if (division) {
+        cur.usedQuantity += safeUsed;
       }
     }
 
@@ -529,19 +497,6 @@ export function buildCompactMesBundle(tasks) {
         }
         for (const pk of pKeys) addVote(productVotes, pk, division, voteWeight);
       }
-    }
-  }
-
-  for (const entry of [...divisionOutputByOrder.values(), ...divisionOutputWithoutOrder]) {
-    const bucket = bucketMap.get(entry.bucketKey);
-    if (bucket) bucket.usedQuantity += Math.max(0, Number(entry.task.usedQuantity) || 0);
-  }
-  for (const entry of [...factoryOutputByOrder.values(), ...factoryOutputWithoutOrder]) {
-    if (isExcludedMesTaskState(entry.task.state) || !isFinishedMesTaskState(entry.task.state)) continue;
-    const bucket = bucketMap.get(entry.bucketKey);
-    if (bucket) {
-      bucket.factoryUsedQuantity += Math.max(0, Number(entry.task.usedQuantity) || 0);
-      bucket.factoryTaskCount += 1;
     }
   }
 
@@ -2480,8 +2435,10 @@ export function createMesService(env = process.env) {
         hasLegacyFinishedFinalProductLevel;
       const needsScrapStateMigration = [12, 13, 14, 15].includes(Number(parsed?.version));
       const isV16Snapshot = Number(parsed?.version) === 16;
+      const isV17Or18Snapshot = [17, 18].includes(Number(parsed?.version));
       const canLoadCache =
         parsed?.version === MES_DISK_CACHE_VERSION ||
+        isV17Or18Snapshot ||
         isV16Snapshot ||
         isTrustedLegacySnapshot ||
         needsScrapStateMigration;
@@ -2506,16 +2463,31 @@ export function createMesService(env = process.env) {
               warehouseScrapAvailable: false,
               warehouseScrapFetchedAt: 0,
             }
-          : isV16Snapshot
+          : isV17Or18Snapshot
             ? {
                 ...parsed.payload,
+                ...summarizeNormalizedTasks(cachedTasks),
+                warehouseScrapRollups: Array.isArray(parsed.payload.warehouseScrapRollups)
+                  ? parsed.payload.warehouseScrapRollups
+                  : [],
                 warehouseScrapItems: Array.isArray(parsed.payload.warehouseScrapItems)
                   ? parsed.payload.warehouseScrapItems
                   : [],
+                warehouseScrapAvailable: Boolean(parsed.payload.warehouseScrapAvailable),
+                warehouseScrapFetchedAt:
+                  Number(parsed.payload.warehouseScrapFetchedAt) || Number(parsed.fetchedAt) || 0,
               }
-            : parsed.payload;
+            : isV16Snapshot
+              ? {
+                  ...parsed.payload,
+                  ...summarizeNormalizedTasks(cachedTasks),
+                  warehouseScrapItems: Array.isArray(parsed.payload.warehouseScrapItems)
+                    ? parsed.payload.warehouseScrapItems
+                    : [],
+                }
+              : parsed.payload;
         if (
-          isCurrentVersion &&
+          (isCurrentVersion || isV17Or18Snapshot) &&
           parsed.payload.warehouseScrapAvailable === true &&
           Array.isArray(parsed.payload.warehouseScrapRollups)
         ) {
@@ -2553,7 +2525,7 @@ export function createMesService(env = process.env) {
           cachedProductTypes = parsed.productTypes;
           productTypesFetchedAt = Number(parsed.productTypesFetchedAt) || 0;
         }
-        if (isTrustedLegacySnapshot || needsScrapStateMigration) {
+        if (isTrustedLegacySnapshot || needsScrapStateMigration || isV17Or18Snapshot) {
           saveDiskCache(apiCache);
           console.log(`[QC Dashboard] MES cache cũ được tái sử dụng và tổng hợp lại (${cachedPayload.taskCount.toLocaleString('vi-VN')} tác vụ)`);
         }

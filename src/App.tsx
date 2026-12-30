@@ -13,7 +13,11 @@ import {
 } from 'lucide-react';
 import { AppSidebar } from './components/AppSidebar';
 import { ChartsSection } from './components/ChartsSection';
-import { getCurrentMonthNumber, type DatePeriodValue } from './components/DatePeriodFilter';
+import {
+  getCurrentMonthNumber,
+  getCurrentYearNumber,
+  type DatePeriodValue,
+} from './components/DatePeriodFilter';
 import { FactoryOverviewDashboard } from './components/FactoryOverviewDashboard';
 import { FilterBar } from './components/FilterBar';
 import { HeaderBar } from './components/HeaderBar';
@@ -187,7 +191,8 @@ function resolveRequestWindow(
   customFrom: string,
   customTo: string,
   lookbackDays = 365,
-  dateMonth?: number
+  dateMonth?: number,
+  dateYear?: number
 ): { from: string; to: string } | null {
   const today = new Date();
   const todayIso = formatIsoLocal(today);
@@ -197,8 +202,11 @@ function resolveRequestWindow(
     return formatIsoLocal(d);
   };
 
+  if (preset === 'year') {
+    return resolveDateBounds('year', '', '', undefined, dateYear);
+  }
   if (preset === 'month') {
-    return resolveDateBounds('month', '', '', dateMonth);
+    return resolveDateBounds('month', '', '', dateMonth, dateYear);
   }
   if (preset === 'today') {
     return { from: todayIso, to: todayIso };
@@ -225,13 +233,14 @@ function resolveRequestWindow(
       to: validTo || todayIso,
     };
   }
-  return resolveDateBounds('month', '', '', dateMonth);
+  return resolveDateBounds('month', '', '', dateMonth, dateYear);
 }
 
 const createInitialFilters = (): QcFilterState => ({
   search: '',
   datePreset: 'month',
   dateMonth: getCurrentMonthNumber(),
+  dateYear: getCurrentYearNumber(),
   dateFrom: '',
   dateTo: '',
   inspectionCode: 'ALL',
@@ -463,6 +472,7 @@ export function App() {
   const [factoryDate, setFactoryDate] = useState<DatePeriodValue>(() => ({
     datePreset: 'month',
     dateMonth: getCurrentMonthNumber(),
+    dateYear: getCurrentYearNumber(),
     dateFrom: '',
     dateTo: '',
   }));
@@ -1590,22 +1600,22 @@ export function App() {
       ) {
         void loadNgMaterials({ forceRefresh: false, silent: ngMaterialsHasDataRef.current });
       }
+      const desiredGrpoYear =
+        factoryDate.datePreset === 'custom' && /^\d{4}/.test(factoryDate.dateFrom)
+          ? Number(factoryDate.dateFrom.slice(0, 4))
+          : factoryDate.dateYear || getCurrentYearNumber();
       if (
         grpoMaterialsHydrated &&
-        !grpoMaterialsLoadedOnce &&
+        (!grpoMaterialsLoadedOnce || desiredGrpoYear !== grpoMaterialsYearRef.current) &&
         !grpoMaterialsLoading &&
         !grpoMaterialsInFlightRef.current &&
         !circuitBreakerTripped &&
         sapConnected
       ) {
-        const year =
-          factoryDate.datePreset === 'custom' && /^\d{4}/.test(factoryDate.dateFrom)
-            ? Number(factoryDate.dateFrom.slice(0, 4))
-            : new Date().getFullYear();
         void loadGrpoMaterials({
-          year,
+          year: desiredGrpoYear,
           forceRefresh: false,
-          silent: grpoMaterialsHasDataRef.current,
+          silent: grpoMaterialsHasDataRef.current && desiredGrpoYear === grpoMaterialsYearRef.current,
         });
       }
       return;
@@ -1643,8 +1653,7 @@ export function App() {
         mesHydrated &&
         !mesLoadedOnce &&
         !mesLoading &&
-        !mesInFlightRef.current &&
-        !stageWasteInFlightRef.current
+        !mesInFlightRef.current
       ) {
         void loadMesTasks({ forceRefresh: false, silent: mesHasDataRef.current });
       }
@@ -1675,6 +1684,7 @@ export function App() {
     ngComponentsLoadedOnce,
     ngComponentsLoading,
     factoryDate.datePreset,
+    factoryDate.dateYear,
     factoryDate.dateFrom,
     loadQualityNotices,
     loadMesTasks,
@@ -1876,7 +1886,8 @@ export function App() {
         selectedDate.dateFrom,
         selectedDate.dateTo,
         info.lookbackDays ?? 365,
-        selectedDate.dateMonth
+        selectedDate.dateMonth,
+        selectedDate.dateYear
       );
       const targetRange = desiredRange || { from: curMonthWin.from, to: curMonthWin.to };
       const hasCachedTarget =
@@ -1916,7 +1927,8 @@ export function App() {
       src.dateFrom,
       src.dateTo,
       health?.lookbackDays ?? 365,
-      src.dateMonth
+      src.dateMonth,
+      src.dateYear
     );
   }, [viewMode, factoryDate, filters, health?.lookbackDays]);
 
@@ -2041,6 +2053,7 @@ export function App() {
       if (document.hidden) return;
       if (activePage === 'stage-defects') {
         void loadStageWastes({ forceRefresh: false, silent: true });
+        void loadMesTasks({ forceRefresh: false, silent: true });
         return;
       }
       if (loading) return;
@@ -2098,6 +2111,7 @@ export function App() {
 
       if (activePage === 'stage-defects') {
         void loadStageWastes({ forceRefresh: false, silent: true });
+        void loadMesTasks({ forceRefresh: false, silent: true });
         return;
       }
       if (!sapConnected || circuitBreakerTripped || loading) return;
@@ -2154,6 +2168,7 @@ export function App() {
   const handleManualRefresh = () => {
     if (activePage === 'stage-defects') {
       void loadStageWastes({ forceRefresh: true });
+      void loadMesTasks({ forceRefresh: true });
       return;
     }
     if (activePage === 'quality-notices') {
@@ -2175,6 +2190,12 @@ export function App() {
       const [y, m] = spanned[0].split('-').map(Number);
       const fullMonth = getMonthRangeIso(y, m);
       requestRange = { from: fullMonth.from, to: fullMonth.to };
+    } else if (
+      spanned.length > 1 &&
+      requestRange.from <= curMonthWin.to &&
+      requestRange.to >= curMonthWin.from
+    ) {
+      requestRange = { from: curMonthWin.from, to: curMonthWin.to };
     }
     const hasExistingRows = rawRowsRef.current.length > 0;
     lastRequestedRangeRef.current = `${requestRange.from}|${requestRange.to}`;
@@ -2247,6 +2268,7 @@ export function App() {
       ...prev,
       datePreset: factoryDate.datePreset,
       dateMonth: factoryDate.dateMonth,
+      dateYear: factoryDate.dateYear,
       dateFrom: factoryDate.dateFrom,
       dateTo: factoryDate.dateTo,
       inspectionCode: nextInspection,
@@ -2271,7 +2293,8 @@ export function App() {
         factoryDate.datePreset,
         factoryDate.dateFrom,
         factoryDate.dateTo,
-        factoryDate.dateMonth
+        factoryDate.dateMonth,
+        factoryDate.dateYear
       ).length,
     [orders, factoryDate]
   );
@@ -2280,7 +2303,8 @@ export function App() {
       factoryDate.datePreset,
       factoryDate.dateFrom,
       factoryDate.dateTo,
-      factoryDate.dateMonth
+      factoryDate.dateMonth,
+      factoryDate.dateYear
     );
     const hasBounds = Boolean(bounds.from || bounds.to);
     return (ngMaterialsData.items || []).filter((item) => {
@@ -2300,7 +2324,8 @@ export function App() {
         factoryDate.datePreset,
         factoryDate.dateFrom,
         factoryDate.dateTo,
-        factoryDate.dateMonth
+        factoryDate.dateMonth,
+        factoryDate.dateYear
       ).length,
     [grpoMaterialsData.items, factoryDate]
   );
@@ -2309,7 +2334,8 @@ export function App() {
       factoryDate.datePreset,
       factoryDate.dateFrom,
       factoryDate.dateTo,
-      factoryDate.dateMonth
+      factoryDate.dateMonth,
+      factoryDate.dateYear
     );
     const hasBounds = Boolean(bounds.from || bounds.to);
     return (ngComponentsData.items || []).filter((item) => {
@@ -2329,7 +2355,8 @@ export function App() {
         factoryDate.datePreset,
         factoryDate.dateFrom,
         factoryDate.dateTo,
-        factoryDate.dateMonth
+        factoryDate.dateMonth,
+        factoryDate.dateYear
       ).filter(isIncomingComponentSapOrder).length,
     [orders, factoryDate]
   );
@@ -2768,6 +2795,7 @@ export function App() {
             totalAvailable={totalAvailable}
             datePreset={factoryDate.datePreset}
             dateMonth={factoryDate.dateMonth}
+            dateYear={factoryDate.dateYear}
             dateFrom={factoryDate.dateFrom}
             dateTo={factoryDate.dateTo}
             onChangeDate={setFactoryDate}

@@ -490,7 +490,7 @@ function createSapDevMiddleware(env: Record<string, string>): Plugin {
                 );
                 return;
               }
-              const etagModeKey = compact ? 'compact-v7' : 'full';
+              const etagModeKey = compact ? 'compact-v9' : 'full';
               const stageWasteCount = Array.isArray(data.stageWasteTasks)
                 ? data.stageWasteTasks.length
                 : 0;

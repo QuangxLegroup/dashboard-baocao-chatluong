@@ -77,8 +77,7 @@ function describeDonutArc(
 
 function formatSharePct(pct: number): string {
   if (!Number.isFinite(pct) || pct <= 0) return '0%';
-  if (pct < 1) return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
-  return `${Math.round(pct)}%`;
+  return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 }
 
 function formatDetailedPct(pct: number): string {
@@ -836,7 +835,7 @@ export function ChartsSection({
                         >
                           {count.toLocaleString('vi-VN')}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-400 min-w-[40px] text-right">
+                        <span className="text-[11px] font-medium text-slate-400 min-w-[46px] text-right">
                           ({formatSharePct(pct)})
                         </span>
                       </div>
@@ -884,7 +883,7 @@ export function ChartsSection({
                         >
                           {otherCount.toLocaleString('vi-VN')}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-400 min-w-[40px] text-right">
+                        <span className="text-[11px] font-medium text-slate-400 min-w-[46px] text-right">
                           ({formatSharePct(otherPct)})
                         </span>
                       </div>

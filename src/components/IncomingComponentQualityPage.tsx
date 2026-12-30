@@ -10,7 +10,12 @@ import {
   TrendingUp,
   Warehouse,
 } from 'lucide-react';
-import { DatePeriodFilter, getCurrentMonthNumber, type DatePeriodValue } from './DatePeriodFilter';
+import {
+  DatePeriodFilter,
+  getCurrentMonthNumber,
+  getCurrentYearNumber,
+  type DatePeriodValue,
+} from './DatePeriodFilter';
 import { buildMonotoneSplinePath, computeNiceMax, type Point2D } from './StageDefectVisualCharts';
 import { TablePagination, useTablePaginationScroll } from './TablePagination';
 import {
@@ -590,6 +595,7 @@ export function IncomingComponentQualityPage({
         ngItems: ngComponentsData.items || [],
         datePreset: datePeriod.datePreset,
         dateMonth: datePeriod.dateMonth,
+        dateYear: datePeriod.dateYear,
         dateFrom: datePeriod.dateFrom,
         dateTo: datePeriod.dateTo,
       }),
@@ -619,11 +625,18 @@ export function IncomingComponentQualityPage({
   const displayUnit = activeProduct ? activeProduct.unit : analytics.primaryUnit;
 
   const targetYear = useMemo(() => {
+    if (
+      (datePeriod.datePreset === 'year' || datePeriod.datePreset === 'month') &&
+      typeof datePeriod.dateYear === 'number' &&
+      datePeriod.dateYear >= 2000
+    ) {
+      return datePeriod.dateYear;
+    }
     if (datePeriod.datePreset === 'custom' && /^\d{4}/.test(datePeriod.dateFrom)) {
       return Number(datePeriod.dateFrom.slice(0, 4));
     }
     return new Date().getFullYear();
-  }, [datePeriod.datePreset, datePeriod.dateFrom]);
+  }, [datePeriod.datePreset, datePeriod.dateYear, datePeriod.dateFrom]);
 
   const activeMonth =
     datePeriod.datePreset === 'month'
@@ -631,11 +644,13 @@ export function IncomingComponentQualityPage({
       : null;
 
   const defaultMonth = getCurrentMonthNumber();
+  const defaultYear = getCurrentYearNumber();
   const hasActiveFilters =
     Boolean(search.trim()) ||
     selectedProductKey !== 'ALL' ||
     datePeriod.datePreset !== 'month' ||
-    (datePeriod.dateMonth ?? defaultMonth) !== defaultMonth;
+    (datePeriod.dateMonth ?? defaultMonth) !== defaultMonth ||
+    (datePeriod.dateYear ?? defaultYear) !== defaultYear;
 
   const handleResetFilters = () => {
     setSearch('');
@@ -644,6 +659,7 @@ export function IncomingComponentQualityPage({
       ...datePeriod,
       datePreset: 'month',
       dateMonth: defaultMonth,
+      dateYear: defaultYear,
     });
   };
 
@@ -729,6 +745,7 @@ export function IncomingComponentQualityPage({
             label="Kỳ báo cáo:"
             datePreset={datePeriod.datePreset}
             dateMonth={datePeriod.dateMonth}
+            dateYear={datePeriod.dateYear}
             dateFrom={datePeriod.dateFrom}
             dateTo={datePeriod.dateTo}
             onChange={onChangeDate}
@@ -911,7 +928,9 @@ export function IncomingComponentQualityPage({
         isFilteredProduct={isFilteredProduct}
         points={monthlySeries}
         activeMonth={activeMonth}
-        onSelectMonth={(month) => onChangeDate({ ...datePeriod, datePreset: 'month', dateMonth: month })}
+        onSelectMonth={(month) =>
+          onChangeDate({ ...datePeriod, datePreset: 'month', dateMonth: month, dateYear: targetYear })
+        }
         loading={ngComponentsLoading}
       />
 

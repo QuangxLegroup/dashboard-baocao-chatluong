@@ -9,7 +9,12 @@ import {
   TrendingUp,
   Warehouse,
 } from 'lucide-react';
-import { DatePeriodFilter, getCurrentMonthNumber, type DatePeriodValue } from './DatePeriodFilter';
+import {
+  DatePeriodFilter,
+  getCurrentMonthNumber,
+  getCurrentYearNumber,
+  type DatePeriodValue,
+} from './DatePeriodFilter';
 import { buildMonotoneSplinePath, computeNiceMax, type Point2D } from './StageDefectVisualCharts';
 import { TablePagination, useTablePaginationScroll } from './TablePagination';
 import {
@@ -592,6 +597,7 @@ export function IncomingMaterialQualityPage({
         ngWarehouses: ngMaterialsData.warehouses || [],
         datePreset: datePeriod.datePreset,
         dateMonth: datePeriod.dateMonth,
+        dateYear: datePeriod.dateYear,
         dateFrom: datePeriod.dateFrom,
         dateTo: datePeriod.dateTo,
       }),
@@ -605,11 +611,18 @@ export function IncomingMaterialQualityPage({
   const isWarehouseView = activeEntry.key !== 'FACTORY';
 
   const targetYear = useMemo(() => {
+    if (
+      (datePeriod.datePreset === 'year' || datePeriod.datePreset === 'month') &&
+      typeof datePeriod.dateYear === 'number' &&
+      datePeriod.dateYear >= 2000
+    ) {
+      return datePeriod.dateYear;
+    }
     if (datePeriod.datePreset === 'custom' && /^\d{4}/.test(datePeriod.dateFrom)) {
       return Number(datePeriod.dateFrom.slice(0, 4));
     }
     return new Date().getFullYear();
-  }, [datePeriod.datePreset, datePeriod.dateFrom]);
+  }, [datePeriod.datePreset, datePeriod.dateYear, datePeriod.dateFrom]);
 
   const activeMonth =
     datePeriod.datePreset === 'month'
@@ -617,11 +630,13 @@ export function IncomingMaterialQualityPage({
       : null;
 
   const defaultMonth = getCurrentMonthNumber();
+  const defaultYear = getCurrentYearNumber();
   const hasActiveFilters =
     Boolean(search.trim()) ||
     selectedScopeKey !== 'FACTORY' ||
     datePeriod.datePreset !== 'month' ||
-    (datePeriod.dateMonth ?? defaultMonth) !== defaultMonth;
+    (datePeriod.dateMonth ?? defaultMonth) !== defaultMonth ||
+    (datePeriod.dateYear ?? defaultYear) !== defaultYear;
 
   const handleResetFilters = () => {
     setSearch('');
@@ -630,6 +645,7 @@ export function IncomingMaterialQualityPage({
       ...datePeriod,
       datePreset: 'month',
       dateMonth: defaultMonth,
+      dateYear: defaultYear,
     });
   };
 
@@ -707,6 +723,7 @@ export function IncomingMaterialQualityPage({
             label="Kỳ báo cáo:"
             datePreset={datePeriod.datePreset}
             dateMonth={datePeriod.dateMonth}
+            dateYear={datePeriod.dateYear}
             dateFrom={datePeriod.dateFrom}
             dateTo={datePeriod.dateTo}
             onChange={onChangeDate}
@@ -889,7 +906,9 @@ export function IncomingMaterialQualityPage({
         isWarehouse={isWarehouseView}
         points={monthlySeries}
         activeMonth={activeMonth}
-        onSelectMonth={(month) => onChangeDate({ ...datePeriod, datePreset: 'month', dateMonth: month })}
+        onSelectMonth={(month) =>
+          onChangeDate({ ...datePeriod, datePreset: 'month', dateMonth: month, dateYear: targetYear })
+        }
         loading={combinedLoading}
       />
 

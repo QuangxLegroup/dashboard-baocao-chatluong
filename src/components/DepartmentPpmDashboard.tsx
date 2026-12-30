@@ -1283,7 +1283,7 @@ export function DepartmentPpmDashboard({
                   ? 'bg-white text-sky-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
-              title={`Tỷ lệ NG bộ phận = NG ÷ Used quantity thành phẩm (đã gồm NG) × 1.000.000 (${matchedDivisionCount} bộ phận được ghép)`}
+              title={`Tỷ lệ NG bộ phận = NG ÷ tổng Used quantity các công đoạn (đã gồm NG) × 1.000.000 (${matchedDivisionCount} bộ phận được ghép)`}
             >
               Theo Division ({matchedDivisionCount})
             </button>
@@ -1295,7 +1295,7 @@ export function DepartmentPpmDashboard({
                   ? 'bg-white text-sky-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
-              title="Tỷ lệ NG bộ phận = NG bộ phận ÷ Tổng Used quantity thành phẩm toàn nhà máy (đã gồm NG) × 1.000.000"
+              title="Tỷ lệ NG bộ phận = NG bộ phận ÷ Tổng Used quantity các công đoạn toàn nhà máy (đã gồm NG) × 1.000.000"
             >
               Trên tổng nhà máy
             </button>
@@ -1770,8 +1770,8 @@ export function DepartmentPpmDashboard({
                 </h3>
                 <p className="text-xs text-slate-500">
                   {denominatorMode === 'division'
-                    ? 'Mẫu số: Used quantity thành phẩm riêng của từng Division, đã gồm NG (bộ phận chưa ghép được dùng tổng nhà máy)'
-                    : 'Mẫu số: Tổng Used quantity thành phẩm toàn nhà máy, đã gồm NG'}
+                    ? 'Mẫu số: Tổng Used quantity các công đoạn riêng của từng Division, đã gồm NG (bộ phận chưa ghép được dùng tổng nhà máy)'
+                    : 'Mẫu số: Tổng Used quantity các công đoạn toàn nhà máy, đã gồm NG'}
                 </p>
               </div>
               <span className="text-xs font-semibold text-slate-500">

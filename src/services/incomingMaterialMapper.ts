@@ -110,9 +110,10 @@ export function filterGrpoReceiptsByDate(
   datePreset: DatePreset,
   dateFrom: string,
   dateTo: string,
-  dateMonth?: number
+  dateMonth?: number,
+  dateYear?: number
 ): SapGrpoMaterialReceiptItem[] {
-  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth);
+  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth, dateYear);
   const hasBounds = Boolean(bounds.from || bounds.to);
   if (!hasBounds) return receipts || [];
   return (receipts || []).filter((r) => {
@@ -171,6 +172,7 @@ export interface ComputeIncomingMaterialParams {
   ngWarehouses?: MesNgWarehouseInfo[];
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
   factoryTargetPct?: number;
@@ -183,12 +185,13 @@ export function computeIncomingMaterialAnalytics({
   ngWarehouses = [],
   datePreset,
   dateMonth,
+  dateYear,
   dateFrom,
   dateTo,
   factoryTargetPct = 1,
   warehouseTargets = {},
 }: ComputeIncomingMaterialParams): IncomingMaterialAnalytics {
-  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth);
+  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth, dateYear);
   const hasBounds = Boolean(bounds.from || bounds.to);
 
   // 1. Mẫu số: Tổng số lượng (KG) từ Phiếu nhập kho hàng mua (PurchaseDeliveryNotes · ĐVT = KG · VT001)
@@ -197,7 +200,8 @@ export function computeIncomingMaterialAnalytics({
     datePreset,
     dateFrom,
     dateTo,
-    dateMonth
+    dateMonth,
+    dateYear
   );
   let incomingQuantity = 0;
   for (const r of scopedIncomingReceipts) {

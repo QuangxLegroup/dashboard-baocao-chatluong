@@ -558,7 +558,7 @@ export function createServerHandler(env = process.env) {
           return;
         }
         const modeKey = compact ? 'compact' : 'full';
-        const etagModeKey = compact ? 'compact-v7' : 'full';
+        const etagModeKey = compact ? 'compact-v9' : 'full';
         const stageWasteCount = Array.isArray(data.stageWasteTasks) ? data.stageWasteTasks.length : 0;
         const stageWasteSum = Array.isArray(data.stageWasteTasks)
           ? Math.round(data.stageWasteTasks.reduce((s, r) => s + (Number(r?.wastes) || 0), 0) * 1000) / 1000

@@ -155,7 +155,8 @@ export function selectQcDashboardData(
     filters.datePreset,
     filters.dateFrom,
     filters.dateTo,
-    filters.dateMonth
+    filters.dateMonth,
+    filters.dateYear
   );
   const selectedInspection = filters.inspectionCode;
   const selectedDetail = filters.detailCode;
@@ -219,16 +220,23 @@ export function resolveDateBounds(
   preset: DatePreset,
   customFrom: string,
   customTo: string,
-  selectedMonth?: number
+  selectedMonth?: number,
+  selectedYear?: number
 ): { from: string; to: string } {
   const today = new Date();
   const todayIso = toIsoLocalDate(today);
+  const year =
+    typeof selectedYear === 'number' && selectedYear >= 2000 && selectedYear <= 2100
+      ? Math.floor(selectedYear)
+      : today.getFullYear();
 
   if (preset === 'all') return { from: '', to: '' };
   if (preset === 'custom') return { from: customFrom, to: customTo };
   if (preset === 'today') return { from: todayIso, to: todayIso };
+  if (preset === 'year') {
+    return { from: `${year}-01-01`, to: `${year}-12-31` };
+  }
   if (preset === 'month') {
-    const year = today.getFullYear();
     const month =
       typeof selectedMonth === 'number' && selectedMonth >= 1 && selectedMonth <= 12
         ? Math.floor(selectedMonth)
@@ -252,9 +260,10 @@ export function filterOrdersByDate(
   preset: DatePreset,
   dateFrom: string,
   dateTo: string,
-  dateMonth?: number
+  dateMonth?: number,
+  dateYear?: number
 ): QcOrder[] {
-  const { from, to } = resolveDateBounds(preset, dateFrom, dateTo, dateMonth);
+  const { from, to } = resolveDateBounds(preset, dateFrom, dateTo, dateMonth, dateYear);
   if (!from && !to) return orders;
   return orders.filter((o) => {
     const effDate = o.filterDate || o.docDate;
@@ -270,7 +279,8 @@ export function filterQcOrders(orders: QcOrder[], filters: QcFilterState): QcOrd
     filters.datePreset,
     filters.dateFrom,
     filters.dateTo,
-    filters.dateMonth
+    filters.dateMonth,
+    filters.dateYear
   );
 
   return orders.filter((o) => {

@@ -81,6 +81,7 @@ export interface ComputeIncomingComponentParams {
   ngItems: MesNgMaterialItem[];
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
 }
@@ -90,14 +91,15 @@ export function computeIncomingComponentAnalytics({
   ngItems,
   datePreset,
   dateMonth,
+  dateYear,
   dateFrom,
   dateTo,
 }: ComputeIncomingComponentParams): IncomingComponentAnalytics {
-  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth);
+  const bounds = resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth, dateYear);
   const hasBounds = Boolean(bounds.from || bounds.to);
 
   // 1. Mẫu số: Tổng số lượng giao dịch của các lệnh Kiểm soát CL đầu vào (I), tất cả trạng thái, kho đích LK001
-  const dateScopedSap = filterOrdersByDate(sapOrders || [], datePreset, dateFrom, dateTo, dateMonth);
+  const dateScopedSap = filterOrdersByDate(sapOrders || [], datePreset, dateFrom, dateTo, dateMonth, dateYear);
   const scopedIncomingOrders: QcOrder[] = [];
   let incomingQuantity = 0;
   for (const order of dateScopedSap) {

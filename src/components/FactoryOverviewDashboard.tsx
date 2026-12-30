@@ -27,6 +27,7 @@ interface FactoryOverviewDashboardProps {
   totalAvailable: number | null;
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
   onChangeDate: (next: DatePeriodValue) => void;
@@ -42,19 +43,20 @@ export function FactoryOverviewDashboard({
   totalAvailable,
   datePreset,
   dateMonth,
+  dateYear,
   dateFrom,
   dateTo,
   onChangeDate,
   onDrillDown,
 }: FactoryOverviewDashboardProps) {
   const scopedOrders = useMemo(
-    () => filterOrdersByDate(orders, datePreset, dateFrom, dateTo, dateMonth),
-    [orders, datePreset, dateFrom, dateTo, dateMonth]
+    () => filterOrdersByDate(orders, datePreset, dateFrom, dateTo, dateMonth, dateYear),
+    [orders, datePreset, dateFrom, dateTo, dateMonth, dateYear]
   );
 
   const dateBounds = useMemo(
-    () => resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth),
-    [datePreset, dateFrom, dateTo, dateMonth]
+    () => resolveDateBounds(datePreset, dateFrom, dateTo, dateMonth, dateYear),
+    [datePreset, dateFrom, dateTo, dateMonth, dateYear]
   );
 
   const { summary, dailyTrend } = useMemo(
@@ -170,6 +172,7 @@ export function FactoryOverviewDashboard({
           label="Kỳ báo cáo:"
           datePreset={datePreset}
           dateMonth={dateMonth}
+          dateYear={dateYear}
           dateFrom={dateFrom}
           dateTo={dateTo}
           onChange={onChangeDate}

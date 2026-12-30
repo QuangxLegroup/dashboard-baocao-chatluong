@@ -10,7 +10,7 @@ import type {
   QcPdDetailCode,
   QcStatusCode,
 } from '../types/qc';
-import { DatePeriodFilter, getCurrentMonthNumber } from './DatePeriodFilter';
+import { DatePeriodFilter, getCurrentMonthNumber, getCurrentYearNumber } from './DatePeriodFilter';
 
 interface FilterBarProps {
   filters: QcFilterState;
@@ -60,10 +60,12 @@ export function FilterBar({
   onReset,
 }: FilterBarProps) {
   const defaultMonth = getCurrentMonthNumber();
+  const defaultYear = getCurrentYearNumber();
   const hasActiveFilters =
     Boolean(filters.search.trim()) ||
     filters.datePreset !== 'month' ||
     (filters.dateMonth ?? defaultMonth) !== defaultMonth ||
+    (filters.dateYear ?? defaultYear) !== defaultYear ||
     filters.inspectionCode !== 'ALL' ||
     filters.detailCode !== 'ALL' ||
     filters.statusCode !== 'ALL' ||
@@ -93,6 +95,7 @@ export function FilterBar({
           label="Kỳ báo cáo:"
           datePreset={filters.datePreset}
           dateMonth={filters.dateMonth}
+          dateYear={filters.dateYear}
           dateFrom={filters.dateFrom}
           dateTo={filters.dateTo}
           onChange={(next) => onChange({ ...filters, ...next })}

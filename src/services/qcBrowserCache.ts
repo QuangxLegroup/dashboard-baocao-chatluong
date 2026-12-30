@@ -110,8 +110,8 @@ export interface MesBrowserSnapshot {
 export function getMesBrowserCacheKey(
   origin = typeof window === 'undefined' ? '' : window.location.origin
 ): string {
-  // v12 buộc trình duyệt làm mới snapshot nếu từng lưu v11 thiếu warehouseScrapItems sau chuyển đổi v16->v17.
-  return `mes-compact-v12::${origin}`;
+  // v13 buộc trình duyệt làm mới snapshot sau khi chuyển Used quantity sang cộng toàn bộ các bước công đoạn hợp lệ.
+  return `mes-compact-v13::${origin}`;
 }
 
 export async function readMesBrowserSnapshot(

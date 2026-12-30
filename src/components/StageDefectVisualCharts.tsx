@@ -50,13 +50,12 @@ export function formatCompactAxis(n: number): string {
 
 function formatSharePct(pct: number): string {
   if (!Number.isFinite(pct) || pct <= 0) return '0%';
-  if (pct < 1) return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
-  return `${Math.round(pct)}%`;
+  return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 }
 
 function formatDetailedPct(pct: number | null): string {
   if (pct === null || !Number.isFinite(pct)) return '—';
-  return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
+  return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 }
 
 export function computeNiceMax(rawMax: number): number {
@@ -488,7 +487,7 @@ function ExecutiveDonutCard({
                       <span className="text-xs font-extrabold" style={{ color: slice.color }}>
                         {formatQty(slice.wastes)}
                       </span>
-                      <span className="text-[11px] font-medium text-slate-400 min-w-[40px] text-right">
+                      <span className="text-[11px] font-medium text-slate-400 min-w-[46px] text-right">
                         ({formatSharePct(slice.sharePct)})
                       </span>
                     </div>

@@ -23,7 +23,7 @@ import {
   DepartmentPpmDashboard,
   type ActiveDepartmentSnapshot,
 } from './DepartmentPpmDashboard';
-import { DatePeriodFilter, getCurrentMonthNumber } from './DatePeriodFilter';
+import { DatePeriodFilter, getCurrentMonthNumber, getCurrentYearNumber } from './DatePeriodFilter';
 import { FloatingChartTooltip, type TooltipAnchor } from './FloatingChartTooltip';
 import { HoverScrollArea } from './HoverScrollArea';
 import { PpmRadialGauge } from './PpmRadialGauge';
@@ -84,6 +84,7 @@ const createInitialNoticeFilters = (): QualityNoticeFilterState => ({
   noticeTypeCode: 'ALL',
   datePreset: 'month',
   dateMonth: getCurrentMonthNumber(),
+  dateYear: getCurrentYearNumber(),
   dateFrom: '',
   dateTo: '',
 });
@@ -177,9 +178,10 @@ export function QualityNoticesPage({
         filters.datePreset,
         filters.dateFrom,
         filters.dateTo,
-        filters.dateMonth
+        filters.dateMonth,
+        filters.dateYear
       ),
-    [filters.datePreset, filters.dateFrom, filters.dateTo, filters.dateMonth]
+    [filters.datePreset, filters.dateFrom, filters.dateTo, filters.dateMonth, filters.dateYear]
   );
   const hasDateBounds = Boolean(dateBounds.from || dateBounds.to);
 
@@ -349,11 +351,13 @@ export function QualityNoticesPage({
   };
 
   const defaultMonth = getCurrentMonthNumber();
+  const defaultYear = getCurrentYearNumber();
   const hasActiveFilters =
     Boolean(filters.search.trim()) ||
     filters.noticeTypeCode !== 'ALL' ||
     filters.datePreset !== 'month' ||
-    (filters.dateMonth ?? defaultMonth) !== defaultMonth;
+    (filters.dateMonth ?? defaultMonth) !== defaultMonth ||
+    (filters.dateYear ?? defaultYear) !== defaultYear;
 
   const maxDailyNg = Math.max(1, ...dailyTrend.map((d) => d.ngQuantity));
   const maxItemNg = Math.max(1, ...topNgItems.map((i) => i.ngQuantity));
@@ -540,6 +544,7 @@ export function QualityNoticesPage({
               label="Kỳ báo cáo:"
               datePreset={filters.datePreset}
               dateMonth={filters.dateMonth}
+              dateYear={filters.dateYear}
               dateFrom={filters.dateFrom}
               dateTo={filters.dateTo}
               onChange={(next) => {

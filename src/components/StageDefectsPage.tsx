@@ -19,7 +19,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { DatePeriodFilter, getCurrentMonthNumber } from './DatePeriodFilter';
+import { DatePeriodFilter, getCurrentMonthNumber, getCurrentYearNumber } from './DatePeriodFilter';
 import { FloatingChartTooltip, type TooltipAnchor } from './FloatingChartTooltip';
 import { HoverScrollArea } from './HoverScrollArea';
 import { QualityNoticeDetailModal } from './QualityNoticeDetailModal';
@@ -97,6 +97,7 @@ const createInitialFilters = (): StageDefectFilterState => ({
   materialCategory: 'ALL',
   datePreset: 'month',
   dateMonth: getCurrentMonthNumber(),
+  dateYear: getCurrentYearNumber(),
   dateFrom: '',
   dateTo: '',
 });
@@ -271,19 +272,25 @@ export function StageDefectsPage({
       const m = String(iso || '').match(/^(\d{4})-/);
       return m ? Number(m[1]) : 0;
     };
+    if (filters.datePreset === 'year' || filters.datePreset === 'month') {
+      if (typeof filters.dateYear === 'number' && filters.dateYear >= 2000) {
+        return filters.dateYear;
+      }
+    }
     if (filters.datePreset === 'custom') {
       const y = pickYear(filters.dateTo) || pickYear(filters.dateFrom);
       if (y) return y;
     }
     return new Date().getFullYear();
-  }, [filters.datePreset, filters.dateFrom, filters.dateTo]);
+  }, [filters.datePreset, filters.dateYear, filters.dateFrom, filters.dateTo]);
 
   const activePeriodLabel = useMemo(() => {
     const curYear = new Date().getFullYear();
     if (filters.datePreset === 'today') return `Hôm nay (${curYear})`;
     if (filters.datePreset === '7d') return `7 ngày gần nhất (${curYear})`;
+    if (filters.datePreset === 'year') return `Cả năm ${chartTargetYear}`;
     if (filters.datePreset === 'month') {
-      return `Tháng ${filters.dateMonth || getCurrentMonthNumber()}/${curYear}`;
+      return `Tháng ${filters.dateMonth || getCurrentMonthNumber()}/${chartTargetYear}`;
     }
     if (filters.dateFrom && filters.dateTo) {
       const mFrom = filters.dateFrom.match(/^(\d{4})-01-01$/);
@@ -321,9 +328,10 @@ export function StageDefectsPage({
         filters.datePreset,
         filters.dateFrom,
         filters.dateTo,
-        filters.dateMonth
+        filters.dateMonth,
+        filters.dateYear
       ),
-    [filters.datePreset, filters.dateFrom, filters.dateTo, filters.dateMonth]
+    [filters.datePreset, filters.dateFrom, filters.dateTo, filters.dateMonth, filters.dateYear]
   );
 
   const dailyTrend = useMemo(
@@ -598,6 +606,7 @@ export function StageDefectsPage({
             label="Kỳ báo cáo:"
             datePreset={filters.datePreset}
             dateMonth={filters.dateMonth}
+            dateYear={filters.dateYear}
             dateFrom={filters.dateFrom}
             dateTo={filters.dateTo}
             onChange={(next) =>
@@ -1890,6 +1899,7 @@ export function StageDefectsPage({
             ...prev,
             datePreset: 'month',
             dateMonth: month,
+            dateYear: chartTargetYear,
             dateFrom: '',
             dateTo: '',
           }))

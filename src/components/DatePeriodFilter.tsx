@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, ChevronDown } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DatePreset } from '../types/qc';
 
 export interface DatePeriodValue {
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
 }
@@ -14,6 +15,7 @@ interface DatePeriodFilterProps {
   label?: string;
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
   onChange: (next: DatePeriodValue) => void;
@@ -119,10 +121,15 @@ export function getCurrentMonthNumber(): number {
   return new Date().getMonth() + 1;
 }
 
+export function getCurrentYearNumber(): number {
+  return new Date().getFullYear();
+}
+
 export function DatePeriodFilter({
   label = 'Kỳ báo cáo:',
   datePreset,
   dateMonth,
+  dateYear,
   dateFrom,
   dateTo,
   onChange,
@@ -134,8 +141,13 @@ export function DatePeriodFilter({
     typeof dateMonth === 'number' && dateMonth >= 1 && dateMonth <= 12
       ? Math.floor(dateMonth)
       : currentMonth;
+  const activeYear =
+    typeof dateYear === 'number' && dateYear >= 2000 && dateYear <= 2100
+      ? Math.floor(dateYear)
+      : currentYear;
 
   const [monthOpen, setMonthOpen] = useState(false);
+  const [viewYear, setViewYear] = useState<number>(activeYear);
   const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -144,8 +156,8 @@ export function DatePeriodFilter({
     const el = triggerRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const popoverWidth = 264;
-    const popoverHeight = 236;
+    const popoverWidth = 272;
+    const popoverHeight = 296;
     const pad = 12;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -167,6 +179,7 @@ export function DatePeriodFilter({
 
   useEffect(() => {
     if (!monthOpen) return;
+    setViewYear(activeYear);
     setPopoverPos(computePosition());
 
     const handlePointerDown = (e: MouseEvent) => {
@@ -203,6 +216,7 @@ export function DatePeriodFilter({
     onChange({
       datePreset: preset,
       dateMonth: activeMonth,
+      dateYear: activeYear,
       dateFrom,
       dateTo,
     });
@@ -213,6 +227,7 @@ export function DatePeriodFilter({
     onChange({
       datePreset: 'custom',
       dateMonth: activeMonth,
+      dateYear: activeYear,
       dateFrom,
       dateTo,
     });
@@ -223,10 +238,32 @@ export function DatePeriodFilter({
     onChange({
       datePreset: 'month',
       dateMonth: month,
+      dateYear: viewYear,
       dateFrom,
       dateTo,
     });
   };
+
+  const handleSelectYear = (year: number) => {
+    setMonthOpen(false);
+    onChange({
+      datePreset: 'year',
+      dateMonth: activeMonth,
+      dateYear: year,
+      dateFrom: `${year}-01-01`,
+      dateTo: `${year}-12-31`,
+    });
+  };
+
+  const isPeriodButtonActive = datePreset === 'month' || datePreset === 'year';
+  const periodButtonLabel =
+    datePreset === 'year'
+      ? `Cả năm ${activeYear}`
+      : datePreset === 'month'
+        ? activeYear !== currentYear
+          ? `Tháng ${activeMonth}/${activeYear}`
+          : `Tháng ${activeMonth}`
+        : 'Tháng';
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -266,12 +303,12 @@ export function DatePeriodFilter({
         aria-expanded={monthOpen}
         onClick={() => setMonthOpen((prev) => !prev)}
         className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-          datePreset === 'month'
+          isPeriodButtonActive
             ? 'bg-sky-600 text-white shadow-sm'
             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
         }`}
       >
-        <span>{datePreset === 'month' ? `Tháng ${activeMonth}` : 'Tháng'}</span>
+        <span>{periodButtonLabel}</span>
         <ChevronDown
           className={`w-3.5 h-3.5 transition-transform ${monthOpen ? 'rotate-180' : ''}`}
         />
@@ -298,6 +335,7 @@ export function DatePeriodFilter({
               onChange({
                 datePreset: 'custom',
                 dateMonth: activeMonth,
+                dateYear: activeYear,
                 dateFrom: date,
                 dateTo,
               })
@@ -311,6 +349,7 @@ export function DatePeriodFilter({
               onChange({
                 datePreset: 'custom',
                 dateMonth: activeMonth,
+                dateYear: activeYear,
                 dateFrom,
                 dateTo: date,
               })
@@ -326,41 +365,57 @@ export function DatePeriodFilter({
           <div
             ref={popoverRef}
             role="dialog"
-            aria-label={`Chọn tháng trong năm ${currentYear}`}
+            aria-label={`Chọn tháng hoặc cả năm ${viewYear}`}
             style={{
               position: 'fixed',
               top: popoverPos.top,
               left: popoverPos.left,
-              width: 264,
+              width: 272,
               maxWidth: 'calc(100vw - 24px)',
               zIndex: 9999,
             }}
             className="rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 space-y-2.5"
           >
-            <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-100">
-              <span className="text-xs font-extrabold text-slate-800">
-                Chọn tháng · Năm {currentYear}
+            <div className="flex items-center justify-between px-1 pb-1">
+              <button
+                type="button"
+                aria-label="Năm trước"
+                disabled={viewYear <= 2020}
+                onClick={() => setViewYear((y) => Math.max(2020, y - 1))}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-sm font-extrabold text-slate-900 tabular-nums">
+                Năm {viewYear}
               </span>
-              <span className="text-[11px] font-semibold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md">
-                12 tháng
-              </span>
+              <button
+                type="button"
+                aria-label="Năm sau"
+                disabled={viewYear >= currentYear + 1}
+                onClick={() => setViewYear((y) => Math.min(currentYear + 1, y + 1))}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
               {MONTHS.map((m) => {
-                const isSelected = datePreset === 'month' && activeMonth === m;
-                const isCurrent = m === currentMonth;
+                const isSelected =
+                  datePreset === 'month' && activeMonth === m && activeYear === viewYear;
+                const isCurrent = m === currentMonth && viewYear === currentYear;
                 return (
                   <button
                     key={m}
                     type="button"
                     onClick={() => handleSelectMonth(m)}
-                    className={`relative px-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                    className={`relative px-2 py-2 rounded-xl text-xs transition cursor-pointer border ${
                       isSelected
-                        ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                        ? 'bg-sky-600 text-white border-sky-600 font-bold shadow-sm'
                         : isCurrent
-                          ? 'bg-sky-50/80 text-sky-700 border-sky-300 hover:bg-sky-100'
-                          : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100 hover:border-slate-300'
+                          ? 'bg-sky-50/80 text-sky-700 border-sky-300 font-semibold hover:bg-sky-100'
+                          : 'bg-slate-50 text-slate-700 border-slate-200/60 font-semibold hover:bg-slate-100 hover:border-slate-300'
                     }`}
                   >
                     Tháng {m}
@@ -368,6 +423,18 @@ export function DatePeriodFilter({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => handleSelectYear(viewYear)}
+              className={`w-full py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                datePreset === 'year' && activeYear === viewYear
+                  ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-700 hover:border-sky-300'
+              }`}
+            >
+              Xem cả năm {viewYear}
+            </button>
           </div>,
           document.body
         )}

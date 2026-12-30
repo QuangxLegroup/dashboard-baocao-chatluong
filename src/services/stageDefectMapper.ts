@@ -24,6 +24,7 @@ export interface StageDefectFilterState {
   materialCategory: StageDefectMaterialFilter;
   datePreset: DatePreset;
   dateMonth?: number;
+  dateYear?: number;
   dateFrom: string;
   dateTo: string;
 }
@@ -294,13 +295,14 @@ export function extractStageWasteTasks(
 
 export function filterStageWasteTasksByDate(
   tasks: MesStageWasteTask[],
-  dateFilter: Pick<StageDefectFilterState, 'datePreset' | 'dateMonth' | 'dateFrom' | 'dateTo'>
+  dateFilter: Pick<StageDefectFilterState, 'datePreset' | 'dateMonth' | 'dateYear' | 'dateFrom' | 'dateTo'>
 ): MesStageWasteTask[] {
   const { from, to } = resolveDateBounds(
     dateFilter.datePreset,
     dateFilter.dateFrom,
     dateFilter.dateTo,
-    dateFilter.dateMonth
+    dateFilter.dateMonth,
+    dateFilter.dateYear
   );
   if (!from && !to) return tasks;
 

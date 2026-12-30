@@ -604,7 +604,8 @@ export function filterQualityNotices(
     filters.datePreset,
     filters.dateFrom,
     filters.dateTo,
-    filters.dateMonth
+    filters.dateMonth,
+    filters.dateYear
   );
 
   return notices.filter((n) => {

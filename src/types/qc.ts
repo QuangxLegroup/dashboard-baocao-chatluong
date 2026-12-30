@@ -195,12 +195,13 @@ export interface SapFetchResult {
   fetchedAt: string;
 }
 
-export type DatePreset = 'today' | '7d' | 'month' | '30d' | '90d' | 'all' | 'custom';
+export type DatePreset = 'today' | '7d' | 'month' | 'year' | '30d' | '90d' | 'all' | 'custom';
 
 export interface QcFilterState {
   search: string;
   datePreset: DatePreset;
-  dateMonth?: number; // 1..12 trong năm hiện tại (khi datePreset === 'month')
+  dateMonth?: number; // 1..12 trong năm (khi datePreset === 'month')
+  dateYear?: number; // năm đang chọn (khi datePreset === 'month' | 'year')
   dateFrom: string;
   dateTo: string;
   inspectionCode: QcInspectionCode | 'ALL';
@@ -299,7 +300,8 @@ export interface QualityNoticeFilterState {
   search: string;
   noticeTypeCode: QualityNoticeTypeCode | 'ALL';
   datePreset: DatePreset;
-  dateMonth?: number; // 1..12 trong năm hiện tại (khi datePreset === 'month')
+  dateMonth?: number; // 1..12 trong năm (khi datePreset === 'month')
+  dateYear?: number; // năm đang chọn (khi datePreset === 'month' | 'year')
   dateFrom: string;
   dateTo: string;
 }
